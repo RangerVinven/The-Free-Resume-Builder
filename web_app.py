@@ -399,7 +399,7 @@ SHARED_BULLET_GUIDE = (
     "Universal Bullet Point Writing Standards (Google XYZ + Action-Impact, All Industries):\n"
     "- Formula: Lead with a strong past/present action verb, state the concrete outcome or quantified result (X/Y), "
     "and specify the method, tool, system, or scope (Z): '[Strong Verb] + [Accomplished X / Metric Y] + [via/by Z]'.\n"
-    "- Length Discipline (Critical): Target 85-125 characters (1 crisp line on US Letter). NEVER exceed 175 characters. "
+    "- Length Discipline (Critical): Target 85-125 characters (1 crisp line on the page). NEVER exceed 175 characters. "
     "Cut filler words ('Responsible for', 'Helped to', 'Assisted with', 'Worked on', 'Successfully', unnecessary articles like 'the'/'a', 'every single week' -> 'weekly').\n"
     "- Action Verb Upgrading: NEVER blindly mirror casual or passive user verbs ('worked on', 'made', 'did', 'rewrote', 'helped', 'handled', 'used'). "
     "Pick an accurate, authoritative verb matched to the industry and task:\n"

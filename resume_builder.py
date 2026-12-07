@@ -250,6 +250,47 @@ def _postprocess_rendered_docx(docx_doc, normalized_data: dict, fmt: dict) -> No
                     )
 
 
+# Page dimensions in twips (1/20 pt). Base_Template.docx is authored at US Letter.
+PAGE_SIZES_TWIPS = {
+    "Letter": (12240, 15840),
+    "A4": (11906, 16838),
+}
+TEMPLATE_BODY_FONT_PT = 10.0
+
+
+def _apply_page_size(docx_doc, page_size: str) -> None:
+    """Set every section to the requested page size, shifting right-aligned tab stops
+    by the width difference so right-hand dates stay flush with the right margin."""
+    target = PAGE_SIZES_TWIPS.get(page_size)
+    if not target:
+        return
+    new_w, new_h = target
+    body = docx_doc.element.body
+    for pg_sz in body.iter(qn("w:pgSz")):
+        old_w = int(pg_sz.get(qn("w:w")) or new_w)
+        delta = new_w - old_w
+        pg_sz.set(qn("w:w"), str(new_w))
+        pg_sz.set(qn("w:h"), str(new_h))
+        if delta:
+            for tab in body.iter(qn("w:tab")):
+                if tab.get(qn("w:val")) == "right" and tab.get(qn("w:pos")):
+                    tab.set(qn("w:pos"), str(int(tab.get(qn("w:pos"))) + delta))
+
+
+def _apply_font_scale(docx_doc, body_font_pt: float) -> None:
+    """Scale every explicit run size proportionally so name/headings keep their ratio to body text."""
+    if abs(body_font_pt - TEMPLATE_BODY_FONT_PT) < 1e-9:
+        return
+    factor = body_font_pt / TEMPLATE_BODY_FONT_PT
+    for tag in ("w:sz", "w:szCs"):
+        for el in docx_doc.element.body.iter(qn(tag)):
+            try:
+                half_points = int(el.get(qn("w:val")))
+            except (TypeError, ValueError):
+                continue
+            el.set(qn("w:val"), str(max(1, round(half_points * factor))))
+
+
 def render_resume_docx(data: dict, out_path: Path) -> Path:
     """Render a resume dictionary into Base_Template.docx with per-resume formatting applied."""
     normalized = normalize_resume_schema(data)
@@ -257,6 +298,8 @@ def render_resume_docx(data: dict, out_path: Path) -> Path:
     doc = DocxTemplate(TEMPLATE_PATH)
     doc.render(build_render_context(normalized), autoescape=True)
     _postprocess_rendered_docx(doc.docx, normalized, fmt)
+    _apply_page_size(doc.docx, fmt["page_size"])
+    _apply_font_scale(doc.docx, fmt["body_font_pt"])
     doc.save(out_path)
     return out_path
 

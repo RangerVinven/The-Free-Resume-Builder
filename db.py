@@ -18,6 +18,29 @@ LEGACY_RESUMES_DIR = (
 )
 AUTO_CHECKPOINT_INTERVAL_SECONDS = 180
 DEFAULT_GAP_PT = 6.0
+PAGE_SIZES = ("A4", "Letter")
+DEFAULT_PAGE_SIZE = "A4"
+DEFAULT_BODY_FONT_PT = 10.0
+MIN_BODY_FONT_PT = 8.0
+MAX_BODY_FONT_PT = 14.0
+
+
+def _normalize_page_size(value: Any) -> str:
+    text = str(value or "").strip().lower()
+    for size in PAGE_SIZES:
+        if text == size.lower():
+            return size
+    return DEFAULT_PAGE_SIZE
+
+
+def _normalize_body_font_pt(value: Any) -> float:
+    """Clamp body font size to a sane range in 0.5pt steps (Word sizes are half-points)."""
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return DEFAULT_BODY_FONT_PT
+    num = max(MIN_BODY_FONT_PT, min(MAX_BODY_FONT_PT, num))
+    return round(num * 2) / 2
 
 
 def _clamp_pt(value: Any, default: float = DEFAULT_GAP_PT) -> float:
@@ -52,6 +75,8 @@ def normalize_formatting_settings(raw_fmt: dict | None) -> dict:
         "entry_gap_pt": entry_gap,
         "header_gap_overrides": overrides,
         "auto_bold_stats": bool(fmt.get("auto_bold_stats", False)),
+        "page_size": _normalize_page_size(fmt.get("page_size")),
+        "body_font_pt": _normalize_body_font_pt(fmt.get("body_font_pt")),
     }
 
 

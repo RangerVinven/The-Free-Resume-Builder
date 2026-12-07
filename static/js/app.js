@@ -36,6 +36,8 @@
       entry_gap_pt: 6,
       header_gap_overrides: {},
       auto_bold_stats: false,
+      page_size: 'A4',
+      body_font_pt: 10,
     },
     editorMode: 'manual', // 'manual' | 'ai'
     fullAiChats: [], // [{ id, title, message_count, updated_at }]
@@ -193,6 +195,8 @@
     btnAddHeaderOverride: document.getElementById('btnAddHeaderOverride'),
     headerOverrideSuggestions: document.getElementById('headerOverrideSuggestions'),
     settingAutoBoldStats: document.getElementById('settingAutoBoldStats'),
+    settingPageSize: document.getElementById('settingPageSize'),
+    settingBodyFontPt: document.getElementById('settingBodyFontPt'),
 
     modalCreateMode: document.getElementById('modalCreateMode'),
     btnChooseManualCreate: document.getElementById('btnChooseManualCreate'),
@@ -1958,6 +1962,25 @@
     return Math.round(Math.max(0, Math.min(24, n)) * 100) / 100;
   }
 
+  // Page dimensions (inches) matching resume_builder.PAGE_SIZES_TWIPS
+  const PAGE_DIMENSIONS_IN = {
+    A4: { width: 8.27, height: 11.69, label: 'A4' },
+    Letter: { width: 8.5, height: 11, label: 'US Letter' },
+  };
+  const DEFAULT_PAGE_SIZE = 'A4';
+  const DEFAULT_BODY_FONT_PT = 10;
+
+  function normalizePageSize(val) {
+    const text = String(val || '').trim().toLowerCase();
+    return Object.keys(PAGE_DIMENSIONS_IN).find((k) => k.toLowerCase() === text) || DEFAULT_PAGE_SIZE;
+  }
+
+  function normalizeBodyFontPt(val) {
+    const n = Number(val);
+    if (val === null || val === undefined || val === '' || !Number.isFinite(n)) return DEFAULT_BODY_FONT_PT;
+    return Math.round(Math.max(8, Math.min(14, n)) * 2) / 2;
+  }
+
   function normalizeFormattingConfig(rawFmt) {
     const fmt = (rawFmt && typeof rawFmt === 'object') ? rawFmt : {};
     const headerGap = clampPt(fmt.header_content_gap_pt, 6);
@@ -1979,6 +2002,8 @@
       entry_gap_pt: entryGap,
       header_gap_overrides: overrides,
       auto_bold_stats: Boolean(fmt.auto_bold_stats),
+      page_size: normalizePageSize(fmt.page_size),
+      body_font_pt: normalizeBodyFontPt(fmt.body_font_pt),
     };
   }
 
@@ -2041,6 +2066,9 @@
     const fmt = normalizeFormattingConfig(state.data.formatting);
     el.resumePaper.style.setProperty('--paper-section-gap', `${fmt.section_gap_pt}pt`);
     el.resumePaper.style.setProperty('--paper-entry-gap', `${fmt.entry_gap_pt}pt`);
+    const pageDims = PAGE_DIMENSIONS_IN[fmt.page_size] || PAGE_DIMENSIONS_IN[DEFAULT_PAGE_SIZE];
+    el.resumePaper.style.setProperty('--paper-width', `${pageDims.width}in`);
+    el.resumePaper.style.setProperty('--paper-font-scale', String(fmt.body_font_pt / DEFAULT_BODY_FONT_PT));
 
     const d = state.data;
     const contactParts = [d.phone, d.email, d.portfolio, d.linkedin]
@@ -2139,13 +2167,15 @@
     if (!el.resumePaper) return;
     el.resumePaper.querySelectorAll('.paper-page-break').forEach((n) => n.remove());
 
-    // Match Base_Template.docx US Letter dimensions (8.5 x 11 in, margins top 0.39in, bottom 0.30in)
+    // Match the rendered DOCX page (A4 or US Letter per resume; margins top 0.39in, bottom 0.30in)
+    const pageFmt = normalizeFormattingConfig(state.data?.formatting);
+    const pageDims = PAGE_DIMENSIONS_IN[pageFmt.page_size] || PAGE_DIMENSIONS_IN[DEFAULT_PAGE_SIZE];
     const PX_PER_IN = 96;
-    const PAGE_HEIGHT_IN = 11;
+    const PAGE_HEIGHT_IN = pageDims.height;
     const TOP_MARGIN_IN = 0.39;
     const BOTTOM_MARGIN_IN = 0.30;
-    const PAGE_1_LIMIT_PX = (PAGE_HEIGHT_IN - BOTTOM_MARGIN_IN) * PX_PER_IN; // 1027.2px
-    const PRINTABLE_PX = (PAGE_HEIGHT_IN - TOP_MARGIN_IN - BOTTOM_MARGIN_IN) * PX_PER_IN; // 989.76px
+    const PAGE_1_LIMIT_PX = (PAGE_HEIGHT_IN - BOTTOM_MARGIN_IN) * PX_PER_IN;
+    const PRINTABLE_PX = (PAGE_HEIGHT_IN - TOP_MARGIN_IN - BOTTOM_MARGIN_IN) * PX_PER_IN;
 
     const children = Array.from(el.resumePaper.children);
     let contentBottom = 0;
@@ -2170,6 +2200,7 @@
     }
 
     if (el.livePageBadge) {
+      el.livePageBadge.title = `Estimated ${pageDims.label} page count. Use PDF Render for exact LibreOffice pagination.`;
       el.livePageBadge.classList.remove('is-ok', 'is-overflow');
       if (pageCount === 1) {
         el.livePageBadge.textContent = '1 Page';
@@ -3173,6 +3204,16 @@
         el.settingSectionGap.value = String(fmt.section_gap_pt);
         el.settingEntryGap.value = String(fmt.entry_gap_pt);
         el.settingAutoBoldStats.checked = Boolean(fmt.auto_bold_stats);
+        el.settingPageSize.value = fmt.page_size;
+        el.settingBodyFontPt.value = String(fmt.body_font_pt);
+        if (el.settingBodyFontPt.value !== String(fmt.body_font_pt)) {
+          // Preserve non-listed stored sizes (e.g. set via API) as a selectable option
+          const opt = document.createElement('option');
+          opt.value = String(fmt.body_font_pt);
+          opt.textContent = String(fmt.body_font_pt);
+          el.settingBodyFontPt.appendChild(opt);
+          el.settingBodyFontPt.value = opt.value;
+        }
         refreshHeaderOverrideDatalist();
         renderHeaderOverridesList(fmt.header_gap_overrides);
       }
@@ -3435,6 +3476,8 @@
             entry_gap_pt: clampPt(el.settingEntryGap.value, 6),
             header_gap_overrides: collectHeaderOverrides(),
             auto_bold_stats: Boolean(el.settingAutoBoldStats.checked),
+            page_size: el.settingPageSize.value,
+            body_font_pt: el.settingBodyFontPt.value,
           });
           renderPreview();
           if (!state.isNewResume && state.activeResumeId) {
@@ -3818,7 +3861,7 @@
       body: `
         <p>The right pane gives you real-time visual feedback in Cambria/Caladea:</p>
         <ul>
-          <li><strong>Page Badge &amp; Break Line:</strong> Tracks US Letter length (<code>1 Page</code> vs. <code>~2 Pages Overflow</code>) and draws a dashed page-break line if you spill onto Page 2.</li>
+          <li><strong>Page Badge &amp; Break Line:</strong> Tracks page length for the resume's page size, A4 or US Letter (<code>1 Page</code> vs. <code>~2 Pages Overflow</code>) and draws a dashed page-break line if you spill onto Page 2.</li>
           <li><strong>PDF Render:</strong> Click <strong>PDF Render</strong> to inspect the exact LibreOffice/Word paginated PDF before exporting.</li>
         </ul>
       `,

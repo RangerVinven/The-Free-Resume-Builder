@@ -535,7 +535,7 @@
             </div>
 
             <div class="preview-controls">
-              <span id="livePageBadge" class="page-count-badge" title="Estimated US Letter page count (8.5&quot; &times; 11&quot;). Use PDF Render for exact LibreOffice pagination.">1 Page</span>
+              <span id="livePageBadge" class="page-count-badge" title="Estimated page count for this resume's page size. Use PDF Render for exact LibreOffice pagination.">1 Page</span>
               <button id="btnRefreshPdf" class="btn btn-secondary btn-xs" hidden>
                 <i data-lucide="refresh-cw"></i>
                 <span>Refresh PDF</span>
@@ -784,7 +784,7 @@
             <div class="settings-divider"></div>
             <div id="resumeFormattingSettingsLockedNote" class="guidance-box" hidden>
               <i data-lucide="info" class="guidance-icon"></i>
-              <div class="guidance-text"><strong>Per-Resume Formatting:</strong> Spacing gaps, per-header overrides, and auto-bold statistics are stored per resume. Open any resume and click <strong>Settings</strong> in the editor toolbar to customize them for that resume.</div>
+              <div class="guidance-text"><strong>Per-Resume Formatting:</strong> Page size, body font size, spacing gaps, per-header overrides, and auto-bold statistics are stored per resume. Open any resume and click <strong>Settings</strong> in the editor toolbar to customize them for that resume.</div>
             </div>
 
             <div id="resumeFormattingSettingsGroup" class="form-stack">
@@ -825,6 +825,28 @@
 
               <div class="settings-divider"></div>
               <div class="settings-section-heading">Typography &amp; Statistics (This Resume)</div>
+              <div class="form-grid-3">
+                <div class="form-field">
+                  <label for="settingPageSize">Page Size</label>
+                  <select id="settingPageSize" class="input-control">
+                    <option value="A4">A4 (210 &times; 297 mm)</option>
+                    <option value="Letter">US Letter (8.5 &times; 11 in)</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="settingBodyFontPt">Body Font Size (pt)</label>
+                  <select id="settingBodyFontPt" class="input-control">
+                    <option value="9">9</option>
+                    <option value="9.5">9.5</option>
+                    <option value="10">10</option>
+                    <option value="10.5">10.5</option>
+                    <option value="11">11</option>
+                    <option value="11.5">11.5</option>
+                    <option value="12">12</option>
+                  </select>
+                </div>
+              </div>
+              <p class="field-hint">Headings and your name scale with the body size to keep their proportions.</p>
               <div class="form-field">
                 <label class="form-toggle-row" for="settingAutoBoldStats">
                   <input id="settingAutoBoldStats" type="checkbox" />
